@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数学ガチャ</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Cinzel:wght@400;700&display=swap');
+  :root { --bg:#07070f; --card:rgba(255,255,255,0.03); --border:rgba(255,255,255,0.08); --text:#e0d8cc; --muted:#555; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(ellipse at 20% 20%, rgba(80,20,120,0.15) 0%, transparent 50%),
+                      radial-gradient(ellipse at 80% 80%, rgba(20,60,100,0.15) 0%, transparent 50%);
+    min-height:100vh; color:var(--text);
+    font-family:'Noto Serif JP',serif; padding:2rem 1rem 4rem;
+  }
+  .header { text-align:center; margin-bottom:2rem; }
+  .header-sub { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:0.5em; color:#666; margin-bottom:0.5rem; }
+  .header h1 { font-family:'Cinzel',serif; font-size:clamp(2rem,7vw,3.8rem); font-weight:700;
+    background:linear-gradient(90deg,#FFD700,#FFA500,#FF6B6B,#4ECDC4);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; letter-spacing:0.1em; }
+  .header-en { font-size:0.7rem; color:#444; letter-spacing:0.3em; margin-top:0.3rem; }
+  .header-nav { margin-top:1rem; display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; }
+  .nav-btn { background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); border-radius:50px;
+    padding:0.4rem 1.2rem; color:#888; font-size:0.75rem; cursor:pointer;
+    font-family:'Noto Serif JP',serif; transition:all 0.2s; }
+  .nav-btn:hover { background:rgba(255,255,255,0.08); color:#ccc; }
+  .nav-btn.active { background:rgba(255,215,0,0.1); border-color:rgba(255,215,0,0.3); color:#FFD700; }
+  .wrapper { max-width:640px; margin:0 auto; }
+  .screen { display:none; } .screen.active { display:block; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:20px; padding:2rem; }
+  .spin-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:0.5rem; margin-bottom:1.5rem; }
+  .spin-cell { border-radius:8px; padding:0.5rem; text-align:center; font-size:0.65rem; }
+  .badge-wrap { text-align:center; margin-bottom:1.5rem; animation:fadeIn 0.5s ease; }
+  .section-block { background:rgba(0,0,0,0.25); border-radius:12px; padding:1.2rem; margin-bottom:1rem; font-size:0.9rem; line-height:1.9; }
+  .section-label { font-weight:bold; font-size:0.78rem; letter-spacing:0.1em; margin-bottom:0.6rem; }
+  .btn-row { display:flex; gap:0.8rem; flex-wrap:wrap; justify-content:center; margin-top:1rem; }
+  .btn-primary { background:linear-gradient(135deg,#FFD700,#FFA500); color:#000; border:none; border-radius:50px;
+    padding:1rem 3rem; font-size:1.1rem; font-weight:bold; cursor:pointer;
+    font-family:'Noto Serif JP',serif; box-shadow:0 4px 20px rgba(255,165,0,0.35); transition:transform 0.1s; }
+  .btn-primary:active { transform:scale(0.97); }
+  .btn-secondary { background:transparent; color:#888; border:1px solid #444; border-radius:50px;
+    padding:0.8rem 1.8rem; font-size:0.95rem; cursor:pointer; font-family:'Noto Serif JP',serif; transition:all 0.2s; }
+  .btn-secondary:hover { border-color:#666; color:#aaa; }
+  .btn-teal { background:linear-gradient(135deg,#4ECDC4,#45B7D1); color:#000; border:none; border-radius:50px;
+    padding:0.8rem 2rem; font-size:0.95rem; font-weight:bold; cursor:pointer; font-family:'Noto Serif JP',serif; }
+  .btn-save { background:rgba(255,255,255,0.05); color:#aaa; border:1px solid rgba(255,255,255,0.12);
+    border-radius:50px; padding:0.8rem 1.8rem; font-size:0.95rem; cursor:pointer;
+    font-family:'Noto Serif JP',serif; transition:all 0.3s; }
+  .btn-save.flash { background:rgba(100,255,100,0.15); color:#88ff88; border-color:rgba(100,255,100,0.4); }
+  .idle-hint { text-align:center; color:#444; font-size:0.72rem; margin-top:1.5rem; letter-spacing:0.1em; }
+  .history-wrap { margin-top:1.5rem; }
+  .history-title { font-size:0.65rem; color:#444; letter-spacing:0.3em; text-align:center; margin-bottom:0.5rem; font-family:'Cinzel',serif; }
+  .history-list { display:flex; gap:0.5rem; flex-wrap:wrap; justify-content:center; }
+  .history-item { border-radius:8px; padding:0.35rem 0.8rem; font-size:0.68rem; }
+  .saved-list { display:flex; flex-direction:column; gap:0.8rem; }
+  .saved-item { background:rgba(255,255,255,0.03); border-radius:12px; padding:1rem 1.2rem; cursor:pointer;
+    display:flex; justify-content:space-between; align-items:center; transition:background 0.2s;
+    border:1px solid rgba(255,255,255,0.06); }
+  .saved-item:hover { background:rgba(255,255,255,0.06); }
+  .saved-meta { font-size:0.7rem; color:#555; margin-top:0.2rem; }
+  .btn-delete { background:rgba(255,80,80,0.1); color:#ff7777; border:1px solid rgba(255,80,80,0.2);
+    border-radius:6px; padding:0.3rem 0.7rem; font-size:0.7rem; cursor:pointer; font-family:'Noto Serif JP',serif; flex-shrink:0; }
+  .empty-msg { text-align:center; color:#444; padding:3rem; font-size:0.85rem; line-height:2; }
+  .form-group { margin-bottom:1.2rem; }
+  .form-label { font-size:0.78rem; color:#888; margin-bottom:0.4rem; display:block; letter-spacing:0.05em; }
+  .form-input, .form-select, .form-textarea { width:100%; background:rgba(255,255,255,0.05);
+    border:1px solid rgba(255,255,255,0.1); border-radius:10px; padding:0.7rem 1rem; color:var(--text);
+    font-size:0.88rem; font-family:'Noto Serif JP',serif; outline:none; transition:border 0.2s; }
+  .form-input:focus, .form-select:focus, .form-textarea:focus { border-color:rgba(255,215,0,0.4); }
+  .form-textarea { min-height:100px; resize:vertical; line-height:1.7; }
+  .form-select option { background:#111; }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:0.8rem; }
+  .btn-add-submit { background:linear-gradient(135deg,#FFD700,#FFA500); color:#000; border:none;
+    border-radius:10px; padding:0.9rem; width:100%; font-size:1rem; font-weight:bold; cursor:pointer;
+    font-family:'Noto Serif JP',serif; margin-top:0.5rem; box-shadow:0 4px 15px rgba(255,165,0,0.3); }
+  .problem-list { display:flex; flex-direction:column; gap:0.6rem; margin-top:1rem; }
+  .problem-item { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.06);
+    border-radius:10px; padding:0.8rem 1rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem; }
+  .problem-item-info { flex:1; min-width:0; }
+  .problem-item-title { font-size:0.85rem; color:#ccc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .problem-item-tags { display:flex; gap:0.4rem; margin-top:0.3rem; flex-wrap:wrap; }
+  .tag { font-size:0.65rem; border-radius:4px; padding:0.15rem 0.5rem; }
+  /* ローディング */
+  .loading { text-align:center; padding:2rem; color:#555; font-size:0.85rem; }
+  .loading-spinner { display:inline-block; width:20px; height:20px; border:2px solid #333;
+    border-top-color:#FFD700; border-radius:50%; animation:spin 0.8s linear infinite; margin-right:0.5rem; vertical-align:middle; }
+  /* 同期ステータス */
+  .sync-status { text-align:center; font-size:0.7rem; margin-top:0.8rem; }
+  @keyframes fadeIn { from{opacity:0;transform:scale(0.92)} to{opacity:1;transform:scale(1)} }
+  @keyframes shimmer { from{background-position:200% center} to{background-position:-200% center} }
+  @keyframes rainbowBorder { 0%{background-position:0% 50%} 50%{background-position:100% 50%} 100%{background-position:0% 50%} }
+  @keyframes pulse { 0%,100%{opacity:0.4} 50%{opacity:0.9} }
+  @keyframes spin { to{transform:rotate(360deg)} }
+  .katex { font-size:1em; } .katex-display { overflow-x:auto; padding:0.5rem 0; }
+  ::-webkit-scrollbar { width:4px; } ::-webkit-scrollbar-thumb { background:#333; border-radius:2px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-sub">HIGH SCHOOL MATHEMATICS</div>
+  <h1>数学ガチャ</h1>
+  <div class="header-en">MATH GACHA</div>
+  <div class="header-nav">
+    <button class="nav-btn active" onclick="showScreen('gacha',this)">🎰 ガチャ</button>
+    <button class="nav-btn" onclick="showScreen('saved',this)">📚 保存 <span id="saved-count"></span></button>
+    <button class="nav-btn" onclick="showScreen('manage',this)">✏️ 問題管理</button>
+  </div>
+</div>
+
+<div class="wrapper">
+
+<!-- ガチャ画面 -->
+<div id="screen-gacha" class="screen active">
+  <div class="card">
+    <div id="spin-grid" class="spin-grid" style="display:none"></div>
+    <div id="badge-wrap" class="badge-wrap" style="display:none"></div>
+    <div id="sections"></div>
+    <div id="btn-row" class="btn-row">
+      <button class="btn-primary" onclick="pullGacha()">🎰 ガチャを引く</button>
+    </div>
+    <div id="idle-hint" class="idle-hint">登録した問題からランダムに出題されます</div>
+  </div>
+  <div id="history-wrap" class="history-wrap" style="display:none">
+    <div class="history-title">H I S T O R Y</div>
+    <div id="history-list" class="history-list"></div>
+  </div>
+</div>
+
+<!-- 保存画面 -->
+<div id="screen-saved" class="screen">
+  <div id="saved-view-wrap" style="display:none">
+    <button class="btn-secondary" onclick="closeSavedView()" style="margin-bottom:1rem">← 一覧へ戻る</button>
+    <div id="saved-view-content"></div>
+  </div>
+  <div id="saved-list-wrap">
+    <div id="saved-list" class="saved-list"></div>
+  </div>
+</div>
+
+<!-- 問題管理画面 -->
+<div id="screen-manage" class="screen">
+  <div class="card" style="margin-bottom:1rem">
+    <div style="font-size:0.9rem;color:#aaa;margin-bottom:1.2rem;font-weight:bold;letter-spacing:0.05em">＋ 問題を追加</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">科目</label>
+        <select class="form-select" id="f-subject">
+          <option value="数I">数学Ⅰ</option>
+          <option value="数II">数学Ⅱ</option>
+          <option value="数III">数学Ⅲ</option>
+          <option value="数A">数学A</option>
+          <option value="数B">数学B</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">難易度</label>
+        <select class="form-select" id="f-rarity">
+          <option value="★ 易問">★ 易問</option>
+          <option value="★★ 基本">★★ 基本</option>
+          <option value="★★★ 標準難" selected>★★★ 標準難</option>
+          <option value="★★★★ 難問">★★★★ 難問</option>
+          <option value="★★★★★ 超難問">★★★★★ 超難問</option>
+          <option value="INFINITY">∞ INFINITY</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">単元・タイトル</label>
+      <input class="form-input" id="f-topic" type="text" placeholder="例：三角関数の合成">
+    </div>
+    <div class="form-group">
+      <label class="form-label">問題文（LaTeX使用可: $...$ または $$...$$）</label>
+      <textarea class="form-textarea" id="f-question" placeholder="例：$x^2 - 4x + 3 = 0$ を解け。"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">解答</label>
+      <textarea class="form-textarea" id="f-answer" placeholder="例：$x = 1, 3$" style="min-height:70px"></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">解説</label>
+      <textarea class="form-textarea" id="f-explanation" placeholder="解き方の手順..."></textarea>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ポイント</label>
+      <textarea class="form-textarea" id="f-point" placeholder="重要な考え方..." style="min-height:70px"></textarea>
+    </div>
+    <button class="btn-add-submit" id="submit-btn" onclick="addProblem()">＋ 登録する</button>
+    <div id="submit-status" class="sync-status"></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.8rem">
+      <div style="font-size:0.9rem;color:#aaa;font-weight:bold">登録済み問題 <span id="problem-count" style="color:#555"></span></div>
+      <button onclick="loadProblems()" style="background:transparent;border:1px solid #333;border-radius:20px;padding:0.3rem 0.8rem;color:#666;font-size:0.7rem;cursor:pointer;font-family:'Noto Serif JP',serif">↻ 更新</button>
+    </div>
+    <div id="problem-list" class="problem-list"></div>
+    <div id="no-problems" class="empty-msg" style="display:none">まだ問題が登録されていません</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ===== CONFIG =====
+const API_KEY = '$2a$10$KhQLxA8aTxnIF3Th/Z5zXe2fOBqD6YVbk/1fJ.hNd3rU//OD3px9u';
+const BIN_ID_KEY = 'mathgacha_bin_id'; // ローカルストレージにBIN IDを保存
+let BIN_ID = localStorage.getItem(BIN_ID_KEY) || null;
+
+const FIELDS = {
+  "数I":  { label:"数学Ⅰ", color:"#FF6B6B" },
+  "数II": { label:"数学Ⅱ", color:"#4ECDC4" },
+  "数III":{ label:"数学Ⅲ", color:"#45B7D1" },
+  "数A":  { label:"数学A",  color:"#FFA07A" },
+  "数B":  { label:"数学B",  color:"#98D8C8" },
+};
+const RARITIES = {
+  "★ 易問":        { color:"#98D8C8" },
+  "★★ 基本":       { color:"#4ECDC4" },
+  "★★★ 標準難":    { color:"#CD7F32" },
+  "★★★★ 難問":    { color:"#C0C0C0" },
+  "★★★★★ 超難問": { color:"#FFD700" },
+  "INFINITY":      { color:"#ffffff", infinity:true },
+};
+
+let problems = [];
+let savedProblems = [];
+let history = [];
+let current = null;
+
+// ===== JSONBIN API =====
+async function loadProblems() {
+  const list = document.getElementById('problem-list');
+  list.innerHTML = '<div class="loading"><span class="loading-spinner"></span>読み込み中...</div>';
+  document.getElementById('no-problems').style.display = 'none';
+
+  try {
+    if (!BIN_ID) {
+      // 初回：新しいBinを作成
+      const res = await fetch('https://api.jsonbin.io/v3/b', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': API_KEY,
+          'X-Bin-Name': 'math-gacha-problems',
+          'X-Bin-Private': 'false',
+        },
+        body: JSON.stringify({ problems: [] }),
+      });
+      const data = await res.json();
+      BIN_ID = data.metadata.id;
+      localStorage.setItem(BIN_ID_KEY, BIN_ID);
+      problems = [];
+    } else {
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+        headers: { 'X-Master-Key': API_KEY },
+      });
+      const data = await res.json();
+      problems = data.record.problems || [];
+    }
+    renderProblemList();
+  } catch(e) {
+    list.innerHTML = '<div class="empty-msg" style="color:#ff7777">読み込みに失敗しました。リロードしてください。</div>';
+  }
+}
+
+async function saveProblems() {
+  if (!BIN_ID) return;
+  await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Master-Key': API_KEY,
+    },
+    body: JSON.stringify({ problems }),
+  });
+}
+
+// ===== SCREEN =====
+function showScreen(name, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('screen-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'saved') renderSavedList();
+  if (name === 'manage') renderProblemList();
+}
+
+// ===== GACHA =====
+function pullGacha() {
+  if (problems.length === 0) {
+    alert('問題が登録されていません。「問題管理」から追加してください。');
+    return;
+  }
+  document.getElementById('idle-hint').style.display = 'none';
+  document.getElementById('badge-wrap').style.display = 'none';
+  document.getElementById('sections').innerHTML = '';
+  document.getElementById('btn-row').innerHTML = '';
+
+  const spinGrid = document.getElementById('spin-grid');
+  spinGrid.style.display = 'grid';
+
+  let count = 0;
+  const iv = setInterval(() => {
+    spinGrid.innerHTML = Array.from({length:12}, () => {
+      const p = problems[Math.floor(Math.random()*problems.length)];
+      const f = FIELDS[p.subject] || { color:'#aaa' };
+      const r = RARITIES[p.rarity] || RARITIES["★★★ 標準難"];
+      return `<div class="spin-cell" style="background:${f.color}22;border:1px solid ${f.color}44;color:${f.color}">
+        <div style="font-weight:bold">${r.infinity?'∞':p.subject}</div>
+        <div style="color:${r.color};font-size:0.5rem">${r.infinity?'INF':p.rarity.split(' ')[0]}</div>
+      </div>`;
+    }).join('');
+    count++;
+    if (count > 15) {
+      clearInterval(iv);
+      spinGrid.style.display = 'none';
+      current = problems[Math.floor(Math.random()*problems.length)];
+      showBadge();
+      document.getElementById('btn-row').innerHTML = `
+        <button class="btn-teal" onclick="showQuestion()">📝 問題を見る</button>
+        <button class="btn-secondary" onclick="resetGacha()">やり直す</button>`;
+    }
+  }, 120);
+}
+
+function showBadge() {
+  const p = current;
+  const f = FIELDS[p.subject] || { label:p.subject, color:'#aaa' };
+  const r = RARITIES[p.rarity] || RARITIES["★★★ 標準難"];
+  const wrap = document.getElementById('badge-wrap');
+  wrap.style.display = 'block';
+  if (r.infinity) {
+    wrap.innerHTML = `<div style="position:relative;display:inline-block;padding:3px;border-radius:18px;
+      background:linear-gradient(45deg,#f00,#f70,#ff0,#0f0,#08f,#80f,#f00);background-size:400% 400%;
+      animation:rainbowBorder 3s linear infinite;box-shadow:0 0 40px rgba(255,255,255,0.25)">
+      <div style="background:#060610;border-radius:15px;padding:1.5rem 2.5rem;position:relative;overflow:hidden">
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,255,255,0.06),transparent 70%);animation:pulse 2s ease-in-out infinite"></div>
+        <div style="position:relative">
+          <div style="font-size:0.6rem;letter-spacing:0.5em;color:#777;margin-bottom:0.4rem">◆ ULTRA RARE ◆</div>
+          <div style="font-family:'Cinzel',serif;font-size:2rem;font-weight:bold;
+            background:linear-gradient(90deg,#ccc,#fff,#ccc,#fff,#ccc);background-size:200% auto;
+            -webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 2.5s linear infinite">∞ INFINITY</div>
+          <div style="font-size:0.65rem;color:#666;letter-spacing:0.3em;margin-top:0.2rem">旧帝大レベル</div>
+          <div style="margin-top:0.8rem;font-size:1.2rem;color:${f.color};font-weight:bold">${f.label}</div>
+          <div style="color:#bbb;font-size:0.9rem;margin-top:0.2rem">${p.topic}</div>
+        </div>
+      </div></div>`;
+  } else {
+    wrap.innerHTML = `<div style="display:inline-block;background:${r.color}22;border:2px solid ${r.color};
+      border-radius:14px;padding:1rem 2rem;box-shadow:0 0 25px ${r.color}44">
+      <div style="color:${r.color};font-size:0.8rem;margin-bottom:0.3rem">${p.rarity}</div>
+      <div style="font-size:1.8rem;color:${f.color};font-weight:bold">${f.label}</div>
+      <div style="font-size:1rem;color:#ccc;margin-top:0.3rem">${p.topic}</div>
+    </div>`;
+  }
+}
+
+function showQuestion() {
+  const p = current;
+  const r = RARITIES[p.rarity] || RARITIES["★★★ 標準難"];
+  const colors = { "問題":"#FFD700","解答":"#4ECDC4","解説":"#98D8C8","ポイント":"#FFA07A" };
+  const secs = [
+    {label:"問題", text:p.question},
+    {label:"解答", text:p.answer},
+    {label:"解説", text:p.explanation},
+    {label:"ポイント", text:p.point},
+  ];
+  let html = '';
+  secs.forEach(s => {
+    if (!s.text) return;
+    const bc = r.infinity ? 'rgba(255,255,255,0.15)' : colors[s.label]+'33';
+    const lc = r.infinity ? '#ddd' : colors[s.label];
+    html += `<div class="section-block" style="border:1px solid ${bc}">
+      <div class="section-label" style="color:${lc}">【${s.label}】</div>
+      <div class="math-content">${s.text.replace(/\n/g,'<br>')}</div>
+    </div>`;
+  });
+  document.getElementById('sections').innerHTML = html;
+  renderMath();
+  addHistory(p);
+  document.getElementById('btn-row').innerHTML = `
+    <button class="btn-save" id="save-btn" onclick="saveCurrentProblem()">🔖 保存</button>
+    <button class="btn-primary" onclick="resetGacha()">🎰 次のガチャへ</button>`;
+}
+
+function saveCurrentProblem() {
+  if (!current) return;
+  savedProblems.unshift({...current, savedAt:new Date().toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}), saveId:Date.now()});
+  updateSavedCount();
+  const btn = document.getElementById('save-btn');
+  btn.textContent = '✓ 保存済み';
+  btn.classList.add('flash');
+  btn.disabled = true;
+}
+
+function resetGacha() {
+  current = null;
+  document.getElementById('badge-wrap').style.display = 'none';
+  document.getElementById('spin-grid').style.display = 'none';
+  document.getElementById('sections').innerHTML = '';
+  document.getElementById('btn-row').innerHTML = '<button class="btn-primary" onclick="pullGacha()">🎰 ガチャを引く</button>';
+  document.getElementById('idle-hint').style.display = 'block';
+}
+
+function addHistory(p) {
+  history.unshift(p);
+  if (history.length > 5) history.pop();
+  document.getElementById('history-wrap').style.display = 'block';
+  document.getElementById('history-list').innerHTML = history.map(h => {
+    const hf = FIELDS[h.subject] || {color:'#aaa'};
+    const hr = RARITIES[h.rarity] || RARITIES["★★★ 標準難"];
+    return `<div class="history-item" style="background:${hf.color}11;border:1px solid ${hf.color}33;color:${hf.color}">
+      ${hr.infinity?'∞':h.subject} / ${h.topic}
+      <span style="color:${hr.color};margin-left:0.4rem">${hr.infinity?'INFINITY':h.rarity.split(' ')[0]}</span>
+    </div>`;
+  }).join('');
+}
+
+// ===== SAVED =====
+function updateSavedCount() {
+  document.getElementById('saved-count').textContent = savedProblems.length > 0 ? `(${savedProblems.length})` : '';
+}
+function renderSavedList() {
+  document.getElementById('saved-view-wrap').style.display = 'none';
+  document.getElementById('saved-list-wrap').style.display = 'block';
+  const list = document.getElementById('saved-list');
+  if (savedProblems.length === 0) {
+    list.innerHTML = '<div class="empty-msg">まだ保存した問題がありません<br><span style="font-size:0.75rem">ガチャ後に「保存」を押してください</span></div>';
+    return;
+  }
+  list.innerHTML = savedProblems.map((s,i) => {
+    const f = FIELDS[s.subject] || {label:s.subject, color:'#aaa'};
+    const r = RARITIES[s.rarity] || RARITIES["★★★ 標準難"];
+    return `<div class="saved-item" onclick="viewSaved(${i})">
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;gap:0.5rem;align-items:center;margin-bottom:0.3rem">
+          <span style="color:${r.infinity?'#fff':r.color};font-size:0.72rem;font-weight:bold">${r.infinity?'∞ INFINITY':s.rarity}</span>
+          <span style="color:${f.color};font-size:0.85rem;font-weight:bold">${f.label}</span>
+        </div>
+        <div style="color:#aaa;font-size:0.85rem">${s.topic}</div>
+        <div class="saved-meta">${s.savedAt}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.5rem">
+        <span style="color:#555;font-size:0.75rem">→</span>
+        <button class="btn-delete" onclick="event.stopPropagation();deleteSaved(${i})">削除</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function viewSaved(i) {
+  const s = savedProblems[i];
+  const f = FIELDS[s.subject] || {label:s.subject, color:'#aaa'};
+  const r = RARITIES[s.rarity] || RARITIES["★★★ 標準難"];
+  const colors = {"問題":"#FFD700","解答":"#4ECDC4","解説":"#98D8C8","ポイント":"#FFA07A"};
+  let html = `<div style="text-align:center;margin-bottom:1.5rem">`;
+  if (r.infinity) {
+    html += `<div style="display:inline-block;padding:3px;border-radius:16px;
+      background:linear-gradient(45deg,#f00,#f70,#ff0,#0f0,#08f,#80f,#f00);background-size:400% 400%;animation:rainbowBorder 3s linear infinite">
+      <div style="background:#060610;border-radius:13px;padding:1rem 2rem">
+        <div style="font-size:1.4rem;font-weight:bold;background:linear-gradient(90deg,#ccc,#fff,#ccc);-webkit-background-clip:text;-webkit-text-fill-color:transparent">∞ INFINITY</div>
+        <div style="color:${f.color};font-weight:bold">${f.label} / ${s.topic}</div>
+      </div></div>`;
+  } else {
+    html += `<div style="display:inline-block;background:${r.color}22;border:2px solid ${r.color};border-radius:12px;padding:0.8rem 1.5rem">
+      <div style="color:${r.color};font-size:0.8rem">${s.rarity}</div>
+      <div style="font-size:1.3rem;color:${f.color};font-weight:bold">${f.label} / ${s.topic}</div>
+    </div>`;
+  }
+  html += '</div>';
+  [{label:"問題",text:s.question},{label:"解答",text:s.answer},{label:"解説",text:s.explanation},{label:"ポイント",text:s.point}].forEach(sec => {
+    if (!sec.text) return;
+    const bc = r.infinity?'rgba(255,255,255,0.15)':colors[sec.label]+'33';
+    const lc = r.infinity?'#ddd':colors[sec.label];
+    html += `<div class="section-block" style="border:1px solid ${bc}">
+      <div class="section-label" style="color:${lc}">【${sec.label}】</div>
+      <div class="math-content">${sec.text.replace(/\n/g,'<br>')}</div>
+    </div>`;
+  });
+  document.getElementById('saved-view-content').innerHTML = html;
+  document.getElementById('saved-view-wrap').style.display = 'block';
+  document.getElementById('saved-list-wrap').style.display = 'none';
+  renderMath();
+}
+function closeSavedView() {
+  document.getElementById('saved-view-wrap').style.display = 'none';
+  document.getElementById('saved-list-wrap').style.display = 'block';
+}
+function deleteSaved(i) {
+  savedProblems.splice(i,1);
+  updateSavedCount();
+  renderSavedList();
+}
+
+// ===== MANAGE =====
+async function addProblem() {
+  const subject = document.getElementById('f-subject').value;
+  const rarity = document.getElementById('f-rarity').value;
+  const topic = document.getElementById('f-topic').value.trim();
+  const question = document.getElementById('f-question').value.trim();
+  const answer = document.getElementById('f-answer').value.trim();
+  const explanation = document.getElementById('f-explanation').value.trim();
+  const point = document.getElementById('f-point').value.trim();
+  if (!topic || !question) { alert('単元名と問題文は必須です'); return; }
+
+  const btn = document.getElementById('submit-btn');
+  const status = document.getElementById('submit-status');
+  btn.disabled = true;
+  btn.textContent = '保存中...';
+  status.innerHTML = '<span style="color:#888">⏳ サーバーに保存中...</span>';
+
+  problems.push({ id: Date.now(), subject, rarity, topic, question, answer, explanation, point });
+
+  try {
+    await saveProblems();
+    renderProblemList();
+    document.getElementById('f-topic').value = '';
+    document.getElementById('f-question').value = '';
+    document.getElementById('f-answer').value = '';
+    document.getElementById('f-explanation').value = '';
+    document.getElementById('f-point').value = '';
+    btn.textContent = '✓ 登録しました！';
+    status.innerHTML = '<span style="color:#88ff88">✓ 全員と共有されました</span>';
+    setTimeout(() => { btn.textContent = '＋ 登録する'; btn.disabled = false; status.innerHTML = ''; }, 2000);
+  } catch(e) {
+    btn.textContent = '＋ 登録する';
+    btn.disabled = false;
+    status.innerHTML = '<span style="color:#ff7777">⚠ 保存に失敗しました</span>';
+  }
+}
+
+async function deleteProblem(id) {
+  if (!confirm('この問題を削除しますか？')) return;
+  problems = problems.filter(p => p.id !== id);
+  await saveProblems();
+  renderProblemList();
+}
+
+function renderProblemList() {
+  const list = document.getElementById('problem-list');
+  const none = document.getElementById('no-problems');
+  document.getElementById('problem-count').textContent = `(${problems.length}件)`;
+  if (problems.length === 0) {
+    list.innerHTML = '';
+    none.style.display = 'block';
+    return;
+  }
+  none.style.display = 'none';
+  list.innerHTML = problems.map(p => {
+    const f = FIELDS[p.subject] || {label:p.subject, color:'#aaa'};
+    const r = RARITIES[p.rarity] || RARITIES["★★★ 標準難"];
+    return `<div class="problem-item">
+      <div class="problem-item-info">
+        <div class="problem-item-title">${p.topic}：${p.question.replace(/\$[^$]*\$/g,'[数式]').slice(0,40)}...</div>
+        <div class="problem-item-tags">
+          <span class="tag" style="background:${f.color}22;color:${f.color}">${f.label}</span>
+          <span class="tag" style="background:${r.color}22;color:${r.color}">${r.infinity?'∞ INFINITY':p.rarity}</span>
+        </div>
+      </div>
+      <button class="btn-delete" onclick="deleteProblem(${p.id})">削除</button>
+    </div>`;
+  }).join('');
+}
+
+// ===== MATH =====
+function renderMath() {
+  setTimeout(() => {
+    document.querySelectorAll('.math-content').forEach(el => {
+      try {
+        renderMathInElement(el, {
+          delimiters: [
+            {left:"$$",right:"$$",display:true},
+            {left:"$",right:"$",display:false},
+            {left:"\\(",right:"\\)",display:false},
+            {left:"\\[",right:"\\]",display:true},
+          ],
+          throwOnError: false,
+        });
+      } catch(e){}
+    });
+  }, 50);
+}
+
+// ===== INIT =====
+loadProblems();
+</script>
+</body>
+</html>
